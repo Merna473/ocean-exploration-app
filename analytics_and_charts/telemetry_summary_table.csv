@@ -1,0 +1,5 @@
+path,mode,runs,mean_ms,median_ms,std_ms,p95_ms,min_ms,max_ms,success_rate_pct
+Cache Hit,Online,15,0.0,0.0,0.0,0.0,0,0,100.0
+"Local Dataset (7,045)",Online,15,51.6,5.0,67.12,160.0,0,167,100.0
+Offline Fallback,Offline,14,26.79,25.0,7.64,40.05,15,42,0.0
+WoRMS API (Dio),Online,8,241.12,233.0,100.78,366.05,102,386,100.0

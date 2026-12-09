@@ -1,0 +1,76 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam monochrome true
+skinparam packageStyle rectangle
+skinparam rectangle {
+  BorderColor #555555
+  BackgroundColor #FFFFFF
+}
+skinparam usecase {
+  BorderColor #555555
+  BackgroundColor #FFFFFF
+}
+skinparam actor {
+  BorderColor #000000
+  BackgroundColor #FFFFFF
+}
+
+actor "Explorer" as Explorer
+actor "Learning Supervisor" as Supervisor
+
+rectangle "Ocean Exploration" {
+  usecase "Browse\nOcean Layers" as UC_Browse
+  usecase "Explore Layer in\n3D" as UC_Explore3D
+  usecase "Manipulate\n3D Camera" as UC_Camera
+  usecase "Switch\nOrganisms &\nLayers" as UC_Switch
+  usecase "Play Trash\nGame" as UC_TrashGame
+  usecase "Explore\nOcean Globe" as UC_Globe
+  usecase "View Organism\nDetails" as UC_Details
+  usecase "View\nConservation Info" as UC_Conservation
+
+  usecase "Handle Missing\nor Failed\nAssets" as UC_HandleError
+  usecase "Toggle\nOrganism Info\nCard" as UC_ToggleCard
+  usecase "Load 3D Model\n& Organism\nData" as UC_LoadData
+
+  usecase "Track Learners\nProgress" as UC_Track
+  usecase "Review Learning\n& Game Activity" as UC_Review
+  usecase "Guide Educational\nContent" as UC_Guide
+}
+
+actor "Media & Data Store" as MediaStore
+
+' Explorer connections
+Explorer -- UC_Browse
+Explorer -- UC_Explore3D
+Explorer -- UC_Camera
+Explorer -- UC_Switch
+Explorer -- UC_TrashGame
+Explorer -- UC_Globe
+Explorer -- UC_Details
+Explorer -- UC_Conservation
+
+' Relationships inside system
+UC_HandleError .up.> UC_Explore3D : <<extend>>
+UC_ToggleCard .left.> UC_Explore3D : <<extend>>
+UC_Explore3D .right.> UC_LoadData : <<include>>
+UC_Switch .right.> UC_LoadData : <<include>>
+
+' Media & Data Store connection
+UC_LoadData -- MediaStore
+
+' Learning Supervisor connections
+Supervisor -- UC_Track
+Supervisor -- UC_Review
+Supervisor -- UC_Guide
+
+' Layout hints to match the exact visual placement
+UC_Browse -[hidden]down- UC_Explore3D
+UC_Explore3D -[hidden]down- UC_Camera
+UC_Camera -[hidden]down- UC_Switch
+UC_Switch -[hidden]down- UC_Globe
+UC_Globe -[hidden]down- UC_Conservation
+
+UC_HandleError -[hidden]down- UC_ToggleCard
+UC_ToggleCard -[hidden]down- UC_LoadData
+@enduml

@@ -1,0 +1,53 @@
+path,mode,latency_ms,hit,records,operation
+"Local Dataset (7,045)",Online,3,true,500,parse_ocean_climate
+"Local Dataset (7,045)",Online,121,true,1704,parse_coral_embeddings
+"Local Dataset (7,045)",Online,1,true,3,parse_obis_occurrence
+"Local Dataset (7,045)",Online,5,true,111,parse_species_metadata
+"Local Dataset (7,045)",Online,157,true,5338,parse_rov_observation
+"Local Dataset (7,045)",Online,3,true,500,parse_ocean_climate
+"Local Dataset (7,045)",Online,78,true,1704,parse_coral_embeddings
+"Local Dataset (7,045)",Online,0,true,3,parse_obis_occurrence
+"Local Dataset (7,045)",Online,0,true,111,parse_species_metadata
+"Local Dataset (7,045)",Online,167,true,5338,parse_rov_observation
+"Local Dataset (7,045)",Online,7,true,500,parse_ocean_climate
+"Local Dataset (7,045)",Online,79,true,1704,parse_coral_embeddings
+"Local Dataset (7,045)",Online,0,true,3,parse_obis_occurrence
+"Local Dataset (7,045)",Online,0,true,111,parse_species_metadata
+"Local Dataset (7,045)",Online,153,true,5338,parse_rov_observation
+"WoRMS API (Dio)",Online,386,true,1,fetch_worms_by_id(288182)
+"WoRMS API (Dio)",Online,195,true,1,fetch_worms_by_id(207083)
+"WoRMS API (Dio)",Online,329,true,1,fetch_worms_by_id(206991)
+"WoRMS API (Dio)",Online,201,true,1,fetch_worms_by_id(207020)
+"WoRMS API (Dio)",Online,265,true,1,fetch_worms_by_id(1317999)
+"WoRMS API (Dio)",Online,321,true,1,fetch_worms_by_id(207024)
+"WoRMS API (Dio)",Online,102,true,1,fetch_worms_by_id(288184)
+"WoRMS API (Dio)",Online,130,true,1,fetch_worms_by_id(741331)
+"Cache Hit",Online,0,true,1,fetch_worms_by_id(207083)
+"Cache Hit",Online,0,true,1,fetch_worms_by_id(288182)
+"Cache Hit",Online,0,true,1,fetch_worms_by_id(288182)
+"Cache Hit",Online,0,true,1,fetch_worms_by_id(288182)
+"Cache Hit",Online,0,true,1,fetch_worms_by_id(288182)
+"Cache Hit",Online,0,true,1,fetch_worms_by_id(288182)
+"Cache Hit",Online,0,true,1,fetch_worms_by_id(288182)
+"Cache Hit",Online,0,true,1,fetch_worms_by_id(288182)
+"Cache Hit",Online,0,true,1,fetch_worms_by_id(288182)
+"Cache Hit",Online,0,true,1,fetch_worms_by_id(288182)
+"Cache Hit",Online,0,true,1,fetch_worms_by_id(207083)
+"Cache Hit",Online,0,true,1,fetch_worms_by_id(207083)
+"Cache Hit",Online,0,true,1,fetch_worms_by_id(207083)
+"Cache Hit",Online,0,true,1,fetch_worms_by_id(207083)
+"Cache Hit",Online,0,true,1,fetch_worms_by_id(207083)
+"Offline Fallback",Offline,39,false,1,fetch_worms_by_id(288182)
+"Offline Fallback",Offline,15,false,1,fetch_worms_by_name(Acropora abrolhosensis)
+"Offline Fallback",Offline,32,false,1,fetch_worms_by_id(207083)
+"Offline Fallback",Offline,25,false,1,fetch_worms_by_name(Acropora abrotanoides)
+"Offline Fallback",Offline,32,false,1,fetch_worms_by_id(206991)
+"Offline Fallback",Offline,24,false,1,fetch_worms_by_name(Acropora aculeus)
+"Offline Fallback",Offline,24,false,1,fetch_worms_by_id(206991)
+"Offline Fallback",Offline,25,false,1,fetch_worms_by_name(Acropora aculeus)
+"Offline Fallback",Offline,42,false,1,fetch_worms_by_id(206991)
+"Offline Fallback",Offline,18,false,1,fetch_worms_by_name(Acropora aculeus)
+"Offline Fallback",Offline,31,false,1,fetch_worms_by_id(206991)
+"Offline Fallback",Offline,21,false,1,fetch_worms_by_name(Acropora aculeus)
+"Offline Fallback",Offline,26,false,1,fetch_worms_by_id(206991)
+"Offline Fallback",Offline,21,false,1,fetch_worms_by_name(Acropora aculeus)

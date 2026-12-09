@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DeepLens Globe</title>
+<style>
+  :root {
+    --ink: #eaf6ff;
+    --muted: rgba(234, 246, 255, .68);
+    --accent: #ff4d5e;
+    --glass: rgba(6, 28, 74, .55);
+    --line: rgba(255, 255, 255, .22);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #031a52; color: var(--ink);
+    font-family: "Poppins", "Montserrat", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ---------- layers: bg (0) < big title (1) < globe canvas (2) < ui (5) < detail (10) ---------- */
+  #bg {
+    position: fixed; inset: 0; z-index: 0;
+    background: radial-gradient(ellipse at 50% 42%, #1a6fe0 0%, #0b3fa3 42%, #041c58 80%, #020f33 100%);
+  }
+  #bigTitle {
+    position: fixed; left: 0; right: 0; top: 50%; z-index: 1;
+    transform: translateY(-50%);
+    text-align: center; pointer-events: none;
+    padding: 0 4vw; margin: 0;
+    font-weight: 800; font-size: clamp(44px, 12vw, 170px); line-height: .95; letter-spacing: .01em;
+    text-transform: uppercase; color: rgba(255, 255, 255, .96);
+    text-shadow: 0 6px 40px rgba(0, 30, 90, .35);
+  }
+  #bigTitle small {
+    display: block; margin-bottom: .5em;
+    font-size: clamp(11px, 1.4vw, 18px); font-weight: 500; letter-spacing: .08em;
+    text-transform: none; opacity: .75;
+  }
+  canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 2; display: block; touch-action: none; cursor: grab; }
+  canvas#gl.dragging { cursor: grabbing; }
+
+  header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 5; pointer-events: none;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: max(16px, env(safe-area-inset-top)) 24px 0;
+  }
+  .brand {
+    pointer-events: auto; cursor: pointer; border: 0; background: none; color: var(--ink);
+    font: inherit; font-weight: 700; font-size: 20px; letter-spacing: .02em;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .brand i {
+    width: 26px; height: 26px; border-radius: 50%; display: inline-block;
+    border: 2px solid #fff; position: relative;
+  }
+  .brand i::after {
+    content: ""; position: absolute; inset: 5px; border-radius: 50%; background: #fff;
+  }
+  .hint { font-size: 12px; color: var(--muted); }
+
+  /* ---------- place list ---------- */
+  #list {
+    position: fixed; z-index: 5; right: 28px; top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; gap: 6px; align-items: flex-end;
+    max-height: 60vh; overflow: auto; scrollbar-width: none;
+  }
+  #list::-webkit-scrollbar { display: none; }
+  #list button {
+    display: flex; align-items: center; gap: 12px; border: 0; background: none; cursor: pointer;
+    color: var(--muted); font: inherit; font-size: 13px; padding: 6px 0; text-align: right;
+    transition: color .2s;
+  }
+  #list button .dot {
+    width: 9px; height: 9px; border-radius: 50%; border: 2px solid currentColor; flex: none;
+    transition: transform .2s, background .2s;
+  }
+  #list button.active { color: #fff; font-weight: 600; }
+  #list button.active .dot { background: var(--accent); border-color: var(--accent); transform: scale(1.35); }
+  #list button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 6px; }
+
+  /* ---------- preview card (thumbnail that opens the detail view) ---------- */
+  #preview {
+    position: fixed; z-index: 6; right: 200px; top: 50%;
+    width: 220px; border: 0; padding: 0; cursor: pointer; text-align: left; color: #fff; font: inherit;
+    background: var(--glass); border-radius: 10px; overflow: hidden;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 18px 50px rgba(0, 10, 40, .45);
+    opacity: 0; pointer-events: none; transform: translate(30px, -50%);
+  }
+  #preview .thumb { height: 120px; background-size: cover; background-position: center; background-color: #0d4aa8; }
+  #preview .meta { padding: 10px 12px 12px; }
+  #preview .meta b { display: block; font-size: 14px; }
+  #preview .meta span { font-size: 12px; color: var(--muted); }
+  #preview:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+  /* ---------- filter chips ---------- */
+  #chips {
+    position: fixed; z-index: 5; left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom));
+    display: flex; gap: 8px; justify-content: center; padding: 0 16px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  #chips::-webkit-scrollbar { display: none; }
+  #chips button {
+    flex: none; cursor: pointer; font: inherit; font-size: 13px; color: var(--ink);
+    padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line);
+    background: rgba(255, 255, 255, .08); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    display: flex; align-items: center; gap: 7px; transition: background .2s, border-color .2s;
+  }
+  #chips button i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  #chips button.on { background: #fff; color: #06307a; border-color: #fff; font-weight: 600; }
+  #chips button.on i { background: #06307a !important; }
+  #chips button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+  /* ---------- detail view (full-screen photo + card) ---------- */
+  #detail { position: fixed; inset: 0; z-index: 10; opacity: 0; pointer-events: none; overflow: hidden; }
+  #detail .photo {
+    position: absolute; inset: -4%; background-size: cover; background-position: center;
+    background-color: #06307a; transform: scale(1.12);
+  }
+  #detail .shade {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(2, 15, 51, .35) 0%, rgba(2, 15, 51, .05) 40%, rgba(2, 15, 51, .85) 100%);
+  }
+  #detail h2 {
+    position: absolute; left: 0; right: 0; top: 30%; margin: 0; text-align: center;
+    font-size: clamp(40px, 11vw, 150px); font-weight: 800; line-height: .95; text-transform: uppercase;
+    color: #fff; text-shadow: 0 8px 50px rgba(0, 20, 60, .5); padding: 0 4vw;
+  }
+  #detail h2 small {
+    display: block; font-size: clamp(11px, 1.4vw, 18px); font-weight: 500; text-transform: none;
+    letter-spacing: .08em; opacity: .85; margin-bottom: .5em;
+  }
+  #card {
+    position: absolute; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+    width: min(860px, calc(100% - 32px)); padding: 18px 20px; border-radius: 12px;
+    background: rgba(255, 255, 255, .96); color: #08265e;
+    box-shadow: 0 24px 70px rgba(0, 10, 40, .5);
+  }
+  #card .stats { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-bottom: 10px; font-size: 13px; color: #4b6392; }
+  #card .stats b { display: block; font-size: 17px; color: #08265e; }
+  #card p { margin: 0 0 14px; font-size: 14px; line-height: 1.55; max-width: 70ch; }
+  #card .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; padding: 11px 20px; border-radius: 8px; border: 0;
+  }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn.ghost { background: #e8eefb; color: #08265e; }
+  .btn:focus-visible { outline: 2px solid #08265e; outline-offset: 2px; }
+
+  #banner {
+    position: fixed; z-index: 20; left: 50%; top: 70px; transform: translateX(-50%);
+    background: #7a1020; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 13px; display: none;
+    max-width: calc(100% - 32px);
+  }
+
+  /* ---------- phones ---------- */
+  @media (max-width: 760px) {
+    .hint { display: none; }
+    #bigTitle { top: 27%; font-size: clamp(40px, 17vw, 96px); }
+    #list {
+      right: 12px; left: auto; top: 50%; bottom: auto; transform: translateY(-50%);
+      flex-direction: column; align-items: flex-end; gap: 2px;
+      max-width: 150px; max-height: 46vh; overflow-x: hidden; overflow-y: auto;
+    }
+    #list button {
+      font-size: 11px; gap: 8px; padding: 5px 0; white-space: normal;
+      text-shadow: 0 1px 8px rgba(0, 20, 60, .9);
+    }
+    #list button .dot { width: 8px; height: 8px; }
+    #preview {
+      right: auto; left: 50%; top: auto; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 62px);
+      width: min(300px, calc(100% - 32px)); transform: translate(-50%, 30px);
+      display: flex; align-items: center;
+    }
+    #preview .thumb { width: 72px; height: 72px; flex: none; }
+    #preview .meta { padding: 8px 12px; }
+    #chips { justify-content: flex-start; }
+    #detail h2 { top: 22%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="bg"></div>
+<h1 id="bigTitle"><small id="bigSub">Drag to turn the globe</small><span id="bigText">Explore the ocean</span></h1>
+
+<header>
+  <button class="brand" id="brand" aria-label="Back to world view"><i></i>DeepLens</button>
+  <span class="hint">Drag to rotate, tap a marker to dive in</span>
+</header>
+
+<nav id="list" aria-label="Places"></nav>
+
+<button id="preview" aria-label="Open place details">
+  <div class="thumb" id="pvThumb"></div>
+  <div class="meta"><b id="pvName"></b><span>Tap to dive in</span></div>
+</button>
+
+<div id="chips" role="group" aria-label="Map filters"></div>
+
+<section id="detail" aria-hidden="true">
+  <div class="photo" id="dPhoto"></div>
+  <div class="shade"></div>
+  <h2 id="dTitle"><small id="dRegion"></small><span id="dName"></span></h2>
+  <div id="card">
+    <div class="stats">
+      <div><b id="dCat"></b>Category</div>
+      <div><b id="dDepth"></b>Depth</div>
+      <div><b id="dCoord"></b>Position</div>
+    </div>
+    <p id="dDesc"></p>
+    <div class="actions">
+      <button class="btn primary" id="btnExplore">Explore this depth</button>
+      <button class="btn ghost" id="btnBack">Back to globe</button>
+    </div>
+  </div>
+</section>
+
+<div id="banner"></div>
+
+<script src="three.min.js"></script>
+<script src="gsap.min.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* =====================================================================
+     1) DATA  -  edit freely, or replace at runtime with DeepLensGlobe.setPlaces([...])
+        cat: trench | reef | wreck | volcano | plastic | mpa
+        img: file inside places/  (missing image just falls back to a blue gradient)
+        country: optional name from countries.geojson (paints the whole country red)
+        radius: size in degrees of the red glow for ocean spots
+     ===================================================================== */
+  const CATS = {
+    trench:  { label: 'Trenches',          color: '#4cc9f0' },
+    reef:    { label: 'Coral reefs',       color: '#2ee6a6' },
+    wreck:   { label: 'Shipwrecks',        color: '#ffc857' },
+    volcano: { label: 'Marine volcanoes',  color: '#ff6b57' },
+    plastic: { label: 'Plastic pollution', color: '#ff7ad9' },
+    mpa:     { label: 'Protected areas',   color: '#b29cff' }
+  };
+
+  const DEFAULT_PLACES = [
+    { id: 'mariana', name: 'Mariana Trench', region: 'Western Pacific', cat: 'trench',
+      lat: 11.35, lon: 142.2, depth: 'about 10,900 m', radius: 7, img: 'places/mariana.jpg',
+      desc: 'The deepest known part of the ocean. Its lowest point, Challenger Deep, sits nearly 11 km below the surface.' },
+    { id: 'gbr', name: 'Great Barrier Reef', region: 'Coral Sea, Australia', cat: 'reef',
+      lat: -18.3, lon: 147.7, depth: '0 to 100 m', radius: 6, img: 'places/gbr.jpg',
+      desc: 'The largest coral reef system on Earth, stretching more than 2,000 km along the Australian coast.' },
+    { id: 'titanic', name: 'Titanic wreck', region: 'North Atlantic', cat: 'wreck',
+      lat: 41.73, lon: -49.95, depth: 'about 3,800 m', radius: 5, img: 'places/titanic.jpg',
+      desc: 'The wreck of the RMS Titanic lies in two main sections on the seabed, south-east of Newfoundland.' },
+    { id: 'loihi', name: 'Kama\u2018ehuakanaloa', region: 'South of Hawaii', cat: 'volcano',
+      lat: 18.92, lon: -155.27, depth: 'summit about 1,000 m', radius: 5, img: 'places/loihi.jpg',
+      desc: 'An active submarine volcano, also called Loihi, growing off the south-east coast of Hawaii\u2019s Big Island.' },
+    { id: 'garbage', name: 'Great Pacific Garbage Patch', region: 'North Pacific', cat: 'plastic',
+      lat: 35, lon: -140, depth: 'surface waters', radius: 11, img: 'places/garbage.jpg',
+      desc: 'A vast zone where ocean currents gather floating plastic debris, much of it broken into tiny fragments.' },
+    { id: 'papa', name: 'Papah\u0101naumoku\u0101kea', region: 'Northwestern Hawaiian Islands', cat: 'mpa',
+      lat: 25.8, lon: -171.7, depth: '0 to 4,000 m', radius: 9, img: 'places/papa.jpg',
+      desc: 'One of the largest marine protected areas in the world, covering reefs, seamounts and deep sea habitats.' },
+    { id: 'midatlantic', name: 'Mid-Atlantic Ridge', region: 'Atlantic Ocean', cat: 'volcano',
+      lat: 32, lon: -40, depth: 'ridge crest about 2,500 m', radius: 7, img: 'places/ridge.jpg',
+      desc: 'An underwater mountain chain running north to south through the Atlantic, where new ocean floor is formed.' }
+  ];
+
+  let places = DEFAULT_PLACES.slice();
+  let activeCat = 'all';
+  let current = null;       // focused place
+  let detailOpen = false;
+  let autoRotate = true;
+  let geo = null;           // countries.geojson
+
+  /* =====================================================================
+     2) FLUTTER BRIDGE
+     ===================================================================== */
+  function emit(name, payload) {
+    try {
+      if (window.flutter_inappwebview && window.flutter_inappwebview.callHandler) {
+        window.flutter_inappwebview.callHandler(name, payload);
+      }
+    } catch (e) { /* running in a normal browser */ }
+  }
+  function banner(msg) {
+    const b = document.getElementById('banner');
+    b.textContent = msg; b.style.display = 'block';
+    console.error(msg);
+  }
+
+  /* =====================================================================
+     3) THREE.JS SCENE
+     ===================================================================== */
+  if (typeof THREE === 'undefined') { banner('three.min.js did not load. Check the file name and path.'); return; }
+  const canvas = document.createElement('canvas');
+  canvas.id = 'gl';
+  document.body.appendChild(canvas);
+
+  const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+  renderer.setClearColor(0x000000, 0);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+
+  function fitZ() {
+    const aspect = window.innerWidth / window.innerHeight;
+    const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const k = aspect < 1 ? 1.5 : 1.65;        // a bit smaller globe, so more of the big word shows around it
+    return k / (t * Math.min(1, aspect));     // keeps the whole globe visible on tall phones too
+  }
+  let baseZ = 3.4;
+  function resize() {
+    const w = window.innerWidth, h = window.innerHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    if (w <= 760) camera.setViewOffset(w, h, 0, -Math.round(h * 0.08), w, h);   // phones: globe sits lower, the title above it stays readable
+    else camera.clearViewOffset();
+    camera.updateProjectionMatrix();
+    baseZ = fitZ();
+    if (!detailOpen) camera.position.z = baseZ;
+  }
+  camera.position.set(0, 0, baseZ);
+
+  function srgb(tex) {
+    if ('colorSpace' in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    else if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+  }
+  function glowSprite() {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const x = c.getContext('2d');
+    const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.4, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  }
+
+  // lights
+  scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.9);
+  sun.position.set(-4, 3, 5);
+  scene.add(sun);
+
+  // globe group (everything that must rotate together lives here)
+  const globe = new THREE.Group();
+  scene.add(globe);
+
+  const earthMat = new THREE.MeshPhongMaterial({ color: 0x2a6fb8, shininess: 8, specular: 0x223344 });
+  const earth = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 96), earthMat);
+  globe.add(earth);
+
+  new THREE.TextureLoader().load('earth_bathymetry.jpg', function (tex) {
+    srgb(tex);
+    tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    earthMat.map = tex;
+    earthMat.bumpMap = tex;      // brightness doubles as relief
+    earthMat.bumpScale = 0.025;
+    earthMat.color.set(0xffffff);
+    earthMat.needsUpdate = true;
+  }, undefined, function () {
+    banner('earth_bathymetry.jpg did not load. When opening the file directly the browser blocks it: use a local server (see the steps).');
+  });
+
+  // highlight layer (red country / red glow), painted on a 2D canvas used as a texture
+  const HW = 2048, HH = 1024;
+  const hc = document.createElement('canvas'); hc.width = HW; hc.height = HH;
+  const hctx = hc.getContext('2d');
+  const hTex = new THREE.CanvasTexture(hc);
+  srgb(hTex);
+  const hMat = new THREE.MeshBasicMaterial({ map: hTex, transparent: true, opacity: 0, depthWrite: false });
+  const hMesh = new THREE.Mesh(new THREE.SphereGeometry(1.004, 96, 96), hMat);
+  globe.add(hMesh);
+
+  const X = function (lon) { return (lon + 180) / 360 * HW; };
+  const Y = function (lat) { return (90 - lat) / 180 * HH; };
+
+  function drawRings(rings) {
+    hctx.beginPath();
+    rings.forEach(function (ring) {
+      ring.forEach(function (pt, i) {
+        if (i === 0) hctx.moveTo(X(pt[0]), Y(pt[1])); else hctx.lineTo(X(pt[0]), Y(pt[1]));
+      });
+      hctx.closePath();
+    });
+    hctx.fill('evenodd');
+    hctx.stroke();
+  }
+  function drawHighlight(p) {
+    hctx.clearRect(0, 0, HW, HH);
+    if (p) {
+      let feat = null;
+      if (p.country && geo) {
+        feat = geo.features.find(function (f) {
+          const n = f.properties || {};
+          return n.ADMIN === p.country || n.NAME === p.country || n.NAME_LONG === p.country;
+        });
+      }
+      hctx.fillStyle = 'rgba(255, 60, 80, 0.78)';
+      hctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+      hctx.lineWidth = 2;
+      if (feat) {
+        const g = feat.geometry;
+        if (g.type === 'Polygon') drawRings(g.coordinates);
+        else if (g.type === 'MultiPolygon') g.coordinates.forEach(drawRings);
+      } else {
+        const rPx = (p.radius || 6) / 360 * HW;
+        const stretch = Math.min(4, 1 / Math.max(0.25, Math.cos(THREE.MathUtils.degToRad(p.lat))));
+        hctx.save();
+        hctx.translate(X(p.lon), Y(p.lat));
+        hctx.scale(stretch, 1);
+        const g = hctx.createRadialGradient(0, 0, 0, 0, 0, rPx);
+        g.addColorStop(0, 'rgba(255, 60, 80, 0.9)');
+        g.addColorStop(0.55, 'rgba(255, 60, 80, 0.55)');
+        g.addColorStop(1, 'rgba(255, 60, 80, 0)');
+        hctx.fillStyle = g;
+        hctx.beginPath(); hctx.arc(0, 0, rPx, 0, Math.PI * 2); hctx.fill();
+        hctx.restore();
+      }
+    }
+    hTex.needsUpdate = true;
+  }
+
+  // atmosphere glow (the soft light ring around the globe in the video)
+  const atmo = new THREE.Mesh(
+    new THREE.SphereGeometry(1.14, 64, 64),
+    new THREE.ShaderMaterial({
+      transparent: true, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: 'varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+      fragmentShader: 'varying vec3 vN; void main(){ float i = pow(max(0.0, 0.62 - dot(vN, vec3(0.0,0.0,1.0))), 3.0); gl_FragColor = vec4(0.35, 0.72, 1.0, 1.0) * i * 1.6; }'
+    })
+  );
+  scene.add(atmo);
+
+  // floating light dots around the globe
+  (function () {
+    const n = 140, pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const r = 1.25 + Math.random() * 1.1, a = Math.random() * Math.PI * 2, b = Math.acos(2 * Math.random() - 1);
+      pos[i * 3] = r * Math.sin(b) * Math.cos(a); pos[i * 3 + 1] = r * Math.cos(b); pos[i * 3 + 2] = r * Math.sin(b) * Math.sin(a);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const m = new THREE.PointsMaterial({ size: 0.05, map: glowSprite(), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xbfe3ff });
+    const pts = new THREE.Points(g, m);
+    pts.userData.spin = true;
+    scene.add(pts);
+    window.__dust = pts;
+  })();
+
+  /* =====================================================================
+     4) MARKERS
+     ===================================================================== */
+  const markers = [];
+  const markerGroup = new THREE.Group();
+  globe.add(markerGroup);
+  const sprite = glowSprite();
+
+  function latLonToVec3(lat, lon, r) {
+    const la = THREE.MathUtils.degToRad(lat), lo = THREE.MathUtils.degToRad(lon);
+    return new THREE.Vector3(r * Math.cos(la) * Math.cos(lo), r * Math.sin(la), -r * Math.cos(la) * Math.sin(lo));
+  }
+  function buildMarkers() {
+    markers.forEach(function (m) { markerGroup.remove(m.group); });
+    markers.length = 0;
+    places.forEach(function (p) {
+      const color = new THREE.Color((CATS[p.cat] || { color: '#ffffff' }).color);
+      const group = new THREE.Group();
+      group.position.copy(latLonToVec3(p.lat, p.lon, 1.012));
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.014, 16, 16), new THREE.MeshBasicMaterial({ color: color }));
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: sprite, color: color, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
+      halo.scale.set(0.12, 0.12, 1);
+      const hit = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+      group.add(dot, halo, hit);
+      markerGroup.add(group);
+      const m = { place: p, group: group, hit: hit };
+      hit.userData.marker = m;
+      markers.push(m);
+    });
+    applyVisibility();
+  }
+  function applyVisibility() {
+    markers.forEach(function (m) { m.group.visible = activeCat === 'all' || m.place.cat === activeCat; });
+  }
+
+  /* =====================================================================
+     5) UI: list, chips, titles
+     ===================================================================== */
+  const $ = function (id) { return document.getElementById(id); };
+  const listEl = $('list'), chipsEl = $('chips');
+
+  function visiblePlaces() { return places.filter(function (p) { return activeCat === 'all' || p.cat === activeCat; }); }
+
+  function buildList() {
+    listEl.innerHTML = '';
+    visiblePlaces().forEach(function (p) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.dataset.id = p.id;
+      b.innerHTML = '<span>' + p.name + '</span><span class="dot"></span>';
+      if (current && current.id === p.id) b.classList.add('active');
+      b.addEventListener('click', function () { focusPlace(p.id); });
+      listEl.appendChild(b);
+    });
+  }
+  function buildChips() {
+    chipsEl.innerHTML = '';
+    const all = [['all', 'All', '#ffffff']].concat(Object.keys(CATS).map(function (k) { return [k, CATS[k].label, CATS[k].color]; }));
+    all.forEach(function (c) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.innerHTML = '<i style="background:' + c[2] + '"></i>' + c[1];
+      if (c[0] === activeCat) b.classList.add('on');
+      b.addEventListener('click', function () { setFilter(c[0]); });
+      chipsEl.appendChild(b);
+    });
+  }
+  function setTitle(text, sub) {
+    gsap.to('#bigTitle', { opacity: 0, y: 8, duration: 0.25, onComplete: function () {
+      $('bigText').textContent = text; $('bigSub').textContent = sub;
+      gsap.fromTo('#bigTitle', { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: 0.5 });
+    } });
+  }
+
+  /* =====================================================================
+     6) ACTIONS: filter, focus, reset, detail
+     ===================================================================== */
+  function setFilter(cat) {
+    activeCat = (cat === 'all' || CATS[cat]) ? cat : 'all';
+    applyVisibility();
+    if (current && activeCat !== 'all' && current.cat !== activeCat) resetView();
+    buildChips(); buildList();
+    emit('onFilterChanged', activeCat);
+  }
+
+  function focusPlace(id) {
+    const p = places.find(function (x) { return x.id === id; });
+    if (!p) return;
+    current = p; autoRotate = false;
+    gsap.killTweensOf(globe.rotation);
+
+    let ty = -Math.PI / 2 - THREE.MathUtils.degToRad(p.lon);
+    const cur = globe.rotation.y, TAU = Math.PI * 2;
+    ty += Math.round((cur - ty) / TAU) * TAU;                 // take the shortest way round
+    const tx = Math.max(-1.0, Math.min(1.0, THREE.MathUtils.degToRad(p.lat)));
+    gsap.to(globe.rotation, { x: tx, y: ty, duration: 1.7, ease: 'power2.inOut' });
+
+    drawHighlight(p);
+    gsap.fromTo(hMat, { opacity: 0 }, { opacity: 1, duration: 1.2, delay: 0.5 });
+
+    setTitle(p.name, p.region);
+    $('pvName').textContent = p.name;
+    $('pvThumb').style.backgroundImage = p.img ? "url('" + p.img + "')" : 'none';
+    gsap.killTweensOf('#preview');
+    $('preview').style.pointerEvents = 'auto';
+    gsap.fromTo('#preview', { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.7, delay: 1.1, ease: 'power2.out' });
+
+    markers.forEach(function (m) { gsap.to(m.group.scale, { x: m.place === p ? 1.9 : 1, y: m.place === p ? 1.9 : 1, z: m.place === p ? 1.9 : 1, duration: 0.4 }); });
+    buildList();
+    emit('onPlaceSelected', p);
+  }
+
+  function resetView() {
+    if (detailOpen) closeDetail(true);
+    current = null;
+    gsap.killTweensOf(globe.rotation);
+    gsap.to(hMat, { opacity: 0, duration: 0.5 });
+    gsap.to('#preview', { opacity: 0, duration: 0.3 });
+    $('preview').style.pointerEvents = 'none';
+    markers.forEach(function (m) { gsap.to(m.group.scale, { x: 1, y: 1, z: 1, duration: 0.3 }); });
+    setTitle('Explore the ocean', 'Drag to turn the globe');
+    buildList();
+    autoRotate = true;
+  }
+
+  function openDetail() {
+    if (!current || detailOpen) return;
+    detailOpen = true;
+    const p = current;
+    $('dName').textContent = p.name;
+    $('dRegion').textContent = p.region;
+    $('dCat').textContent = (CATS[p.cat] || { label: p.cat }).label;
+    $('dDepth').textContent = p.depth || '-';
+    $('dCoord').textContent = Math.abs(p.lat).toFixed(2) + (p.lat >= 0 ? '\u00b0N, ' : '\u00b0S, ') + Math.abs(p.lon).toFixed(2) + (p.lon >= 0 ? '\u00b0E' : '\u00b0W');
+    $('dDesc').textContent = p.desc || '';
+    $('dPhoto').style.backgroundImage = p.img ? "url('" + p.img + "')" : 'none';
+    $('detail').style.pointerEvents = 'auto';
+    $('detail').setAttribute('aria-hidden', 'false');
+
+    const tl = gsap.timeline();
+    tl.to(['#list', '#chips', '#preview', 'header', '#bigTitle'], { opacity: 0, duration: 0.4 }, 0)
+      .to(camera.position, { z: 1.35, duration: 1.3, ease: 'power3.in' }, 0)
+      .to('#detail', { opacity: 1, duration: 0.7, ease: 'power1.inOut' }, 0.7)
+      .fromTo('#dPhoto', { scale: 1.12 }, { scale: 1, duration: 1.8, ease: 'power2.out' }, 0.7)
+      .fromTo('#dTitle', { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, ease: 'power3.out' }, 1.1)
+      .fromTo('#card', { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, ease: 'power3.out' }, 1.3);
+    emit('onDetailOpened', p);
+  }
+
+  function closeDetail(instant) {
+    if (!detailOpen) return;
+    detailOpen = false;
+    $('detail').style.pointerEvents = 'none';
+    $('detail').setAttribute('aria-hidden', 'true');
+    const d = instant ? 0 : 1;
+    gsap.to('#detail', { opacity: 0, duration: 0.5 * d });
+    gsap.to(camera.position, { z: baseZ, duration: 1.1 * d, ease: 'power2.out' });
+    gsap.to(['#list', '#chips', 'header', '#bigTitle'], { opacity: 1, duration: 0.6 * d, delay: 0.3 * d });
+    if (current) gsap.to('#preview', { opacity: 1, duration: 0.5 * d, delay: 0.5 * d });
+  }
+
+  /* =====================================================================
+     7) INPUT: drag to rotate, tap to pick
+     ===================================================================== */
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  let down = null;
+
+  canvas.addEventListener('pointerdown', function (e) {
+    if (detailOpen) return;
+    gsap.killTweensOf(globe.rotation);
+    down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: 0 };
+    canvas.setPointerCapture(e.pointerId);
+    canvas.classList.add('dragging');
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!down) return;
+    const dx = e.clientX - down.lx, dy = e.clientY - down.ly;
+    down.lx = e.clientX; down.ly = e.clientY;
+    down.moved += Math.abs(dx) + Math.abs(dy);
+    const k = 0.006 * (baseZ / 3.4 > 1 ? 1 : 1);
+    globe.rotation.y += dx * k;
+    globe.rotation.x = Math.max(-1.2, Math.min(1.2, globe.rotation.x + dy * k));
+  });
+  function endPointer(e) {
+    if (!down) return;
+    canvas.classList.remove('dragging');
+    const wasTap = down.moved < 8;
+    down = null;
+    if (wasTap) pick(e.clientX, e.clientY);
+  }
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', function () { down = null; canvas.classList.remove('dragging'); });
+
+  function pick(cx, cy) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    const targets = markers.filter(function (m) { return m.group.visible; }).map(function (m) { return m.hit; });
+    targets.push(earth);   // the globe itself blocks markers on the far side
+    const hits = raycaster.intersectObjects(targets, false);
+    if (hits.length && hits[0].object.userData.marker) focusPlace(hits[0].object.userData.marker.place.id);
+  }
+
+  $('preview').addEventListener('click', openDetail);
+  $('btnBack').addEventListener('click', function () { closeDetail(false); });
+  $('btnExplore').addEventListener('click', function () { if (current) emit('onExplore', current); });
+  $('brand').addEventListener('click', resetView);
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { if (detailOpen) closeDetail(false); else resetView(); }
+  });
+  window.addEventListener('resize', resize);
+
+  /* =====================================================================
+     8) LOOP
+     ===================================================================== */
+  const clock = new THREE.Clock();
+  function loop() {
+    const dt = Math.min(clock.getDelta(), 0.05);
+    if (autoRotate && !down && !detailOpen) globe.rotation.y += 0.09 * dt;
+    if (window.__dust) window.__dust.rotation.y += 0.015 * dt;
+    renderer.render(scene, camera);
+    requestAnimationFrame(loop);
+  }
+
+  /* =====================================================================
+     9) PUBLIC API  (call from Flutter with evaluateJavascript)
+         DeepLensGlobe.setFilter('wreck' | 'all')
+         DeepLensGlobe.focusPlace('mariana')
+         DeepLensGlobe.setPlaces([{...}])      // data from your FastAPI
+         DeepLensGlobe.reset()
+         DeepLensGlobe.setChipsVisible(false)  // hide chips if you use Flutter chips
+     ===================================================================== */
+  window.DeepLensGlobe = {
+    setFilter: setFilter,
+    focusPlace: focusPlace,
+    reset: resetView,
+    openDetail: openDetail,
+    closeDetail: function () { closeDetail(false); },
+    setChipsVisible: function (v) { chipsEl.style.display = v ? 'flex' : 'none'; },
+    setPlaces: function (arr) {
+      if (!Array.isArray(arr)) return;
+      places = arr; current = null; buildMarkers(); buildList(); resetView();
+    }
+  };
+
+  /* =====================================================================
+     10) START
+     ===================================================================== */
+  fetch('countries.geojson').then(function (r) { return r.json(); }).then(function (j) { geo = j; }).catch(function () {
+    console.warn('countries.geojson not loaded: only the round red glow will be used.');
+  });
+
+  resize();
+  buildMarkers();
+  buildChips();
+  buildList();
+  if (/[?&]nochips/.test(location.search)) chipsEl.style.display = 'none';
+
+  gsap.from('#bigTitle', { opacity: 0, scale: 0.94, duration: 1.4, ease: 'power3.out' });
+  gsap.from(camera.position, { z: baseZ * 1.5, duration: 2, ease: 'power3.out' });
+  loop();
+})();
+</script>
+</body>
+</html>

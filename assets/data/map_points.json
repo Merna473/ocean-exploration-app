@@ -1,0 +1,90 @@
+[
+  {
+    "id": "ship_1",
+    "category": "tracking",
+    "subType": "research_ship",
+    "name": "سفينة الأبحاث Nautilus",
+    "description": "تقوم حالياً بمسح جيولوجي لقاع المحيط الهادئ باستخدام السونار.",
+    "lat": 25.0,
+    "lng": -140.0,
+    "depth": "سطح المحيط",
+    "status": "نشط • سرعة 14 عقدة"
+  },
+  {
+    "id": "rov_1",
+    "category": "tracking",
+    "subType": "submarine",
+    "name": "غواصة الأعماق Alvin (ROV)",
+    "description": "غواصة غير مأهولة تستكشف الفتحات الحرارية في قاع المحيط الأطلسي.",
+    "lat": 31.5,
+    "lng": -45.2,
+    "depth": "3,800 م",
+    "status": "في مهمة غوص"
+  },
+  {
+    "id": "whale_1",
+    "category": "tracking",
+    "subType": "whale",
+    "name": "مسار هجرة الحوت الأزرق",
+    "description": "رصد عبر الأقمار الصناعية لحوت أزرق في رحلة الهجرة السنوية.",
+    "lat": -10.5,
+    "lng": 75.0,
+    "depth": "150 م",
+    "status": "يتحرك شمالاً"
+  },
+  {
+    "id": "wreck_1",
+    "category": "shipwrecks",
+    "subType": "wreck",
+    "name": "حطام سفينة RMS Titanic",
+    "description": "أشهر حطام سفينة في التاريخ، ترقد في قاع شمال المحيط الأطلسي.",
+    "lat": 41.7325,
+    "lng": -49.9469,
+    "depth": "3,800 م",
+    "status": "موقع أثري محمي"
+  },
+  {
+    "id": "volcano_1",
+    "category": "volcanoes",
+    "subType": "volcano",
+    "name": "بركان Tamu Massif المغمور",
+    "description": "أحد أكبر البراكين الدرعية المغمورة تحت الماء على كوكب الأرض.",
+    "lat": 32.5,
+    "lng": 158.5,
+    "depth": "2,000 م",
+    "status": "خامد"
+  },
+  {
+    "id": "trench_1",
+    "category": "volcanoes",
+    "subType": "trench",
+    "name": "خندق ماريانا (Mariana Trench)",
+    "description": "أعمق نقطة في محيطات العالم (تشالنجر ديب) بضغط هائل يفوق السطح بـ 1000 مرة.",
+    "lat": 11.3733,
+    "lng": 142.5917,
+    "depth": "10,994 م",
+    "status": "أعمق نقطة معروفة"
+  },
+  {
+    "id": "pollution_1",
+    "category": "pollution",
+    "subType": "plastic",
+    "name": "رقعة النفايات البلاستيكية الكبرى",
+    "description": "تجمع ضخم للجسيمات البلاستيكية العائمة بفعل التيارات المحيطية الدوارة.",
+    "lat": 35.0,
+    "lng": -145.0,
+    "depth": "0 – 30 م",
+    "status": "خطر بيئي مرتفع"
+  },
+  {
+    "id": "reserve_1",
+    "category": "reserves",
+    "subType": "coral",
+    "name": "الحيد المرجاني العظيم (محمية)",
+    "description": "أكبر نظام للشعاب المرجانية في العالم، يضم آلاف الأنواع البحرية النادرة.",
+    "lat": -18.2871,
+    "lng": 147.6992,
+    "depth": "10 – 100 م",
+    "status": "محمية طبيعية دولية"
+  }
+]

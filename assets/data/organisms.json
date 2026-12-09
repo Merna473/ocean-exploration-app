@@ -1,0 +1,74 @@
+[
+  {
+    "id": "jellyfish",
+    "zone": "twilight",
+    "modelFile": "jellyfish.glb",
+    "nameAr": "قنديل البحر",
+    "scientificName": "Aurelia aurita",
+    "depth": "200–1000 م",
+    "description": "كائن بحري هلامي يتميز بقدرته على التلألؤ البيولوجي في أعماق المحيط المظلمة لجذب الفرائس وإبعاد المفترسات."
+  },
+  {
+    "id": "colorful_jellyfish",
+    "zone": "twilight",
+    "modelFile": "colorful jellyfish 3d model.glb",
+    "nameAr": "قنديل البحر المتوهج",
+    "scientificName": "Pelagia noctiluca",
+    "depth": "200–1000 م",
+    "description": "قنديل بحري مضيء بألوان زاهية يعيش في المياه المفتوحة ويصدر ومضات ضوئية عند لمسه أو شعوره بالخطر."
+  },
+  {
+    "id": "myctophum_punctatum",
+    "zone": "twilight",
+    "modelFile": "myctophum_punctatum.glb",
+    "nameAr": "سمكة الفانوس المرقطة",
+    "scientificName": "Myctophum punctatum",
+    "depth": "200–1000 م",
+    "description": "سمكة صغيرة تمتلك أعضاء ضوئية على جانبي جسمها تساعدها على التمويه والتواصل في منطقة الغسق قليلة الإضاءة."
+  },
+  {
+    "id": "chauliodus_sloani",
+    "zone": "twilight",
+    "modelFile": "chauliodus_sloani.glb",
+    "nameAr": "سمكة الأفعى (سلوان)",
+    "scientificName": "Chauliodus sloani",
+    "depth": "200–1500 م",
+    "description": "مفترس شرس في الأعماق يتميز بأنياب طويلة جداً وزعنفة ظهرية مضيئة تستخدم كطُعم لجذب الأسماك الصغيرة."
+  },
+  {
+    "id": "macropinna_microstoma",
+    "zone": "twilight",
+    "modelFile": "macropinna_microstoma.glb",
+    "nameAr": "سمكة البرميل (الرأس الشفاف)",
+    "scientificName": "Macropinna microstoma",
+    "depth": "600–800 م",
+    "description": "سمكة فريدة تمتلك رأساً شفافاً مملوءاً بالسوائل يسمح لعينيها الأنبوبيتين بالنظر للأعلى لرصد ظلال الفرائس."
+  },
+  {
+    "id": "argyropelecus_aculeatus",
+    "zone": "twilight",
+    "modelFile": "argyropelecus_aculeatus.glb",
+    "nameAr": "سمكة الفأس الفضية",
+    "scientificName": "Argyropelecus aculeatus",
+    "depth": "200–1000 م",
+    "description": "تتميز بجسمها المسطح اللامع الذي يعكس الضوء الخافت ويجعلها شبه غير مرئية للمفترسات من الأسفل."
+  },
+  {
+    "id": "malacosteus_niger",
+    "zone": "twilight",
+    "modelFile": "malacosteus_niger.glb",
+    "nameAr": "سمكة الفك السائب الأسود",
+    "scientificName": "Malacosteus niger",
+    "depth": "500–2000 م",
+    "description": "من الكائنات النادرة القادرة على إنتاج ضوء أحمر غير مرئي لمعظم الكائنات الأخرى، مما يمنحها رؤية ليلية خاصة للصيد."
+  },
+  {
+    "id": "regalecus_glesne",
+    "zone": "twilight",
+    "modelFile": "regalecus_glesne.glb",
+    "nameAr": "سمكة المجداف العملاقة",
+    "scientificName": "Regalecus glesne",
+    "depth": "200–1000 م",
+    "description": "أطول سمكة عظمية في العالم، يتخذ جسمها شكلاً شريطياً فضياً طويلاً وتسبح بشكل عمودي في الأعماق."
+  }
+]
